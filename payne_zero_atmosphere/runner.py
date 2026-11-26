@@ -15,7 +15,7 @@ from dataclasses import dataclass, replace
 import os
 from pathlib import Path
 import time
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 
@@ -1601,8 +1601,17 @@ def _copy_iteration_atmosphere(
     )
 
 
-def run_atmosphere_model(config: AtmosphereConfig) -> AtmosphereRunResult:
+def run_atmosphere_model(
+    config: AtmosphereConfig,
+    *,
+    after_iteration: Callable[[int, IterationRemap], bool | None] | None = None,
+) -> AtmosphereRunResult:
     """Run the pykurucz-aligned exact atmosphere solver.
+
+    ``after_iteration`` is optional. When given, it is called after each
+    iteration with the iteration index and the remapped state, and the run
+    stops after that iteration if it returns ``True``. Without it the solver
+    path is unchanged.
 
     The current product runner covers fixed continuum-only and standard atomic
     line-opacity iterations, with turbulence, NLTE, hydrogen wing opacity, and
@@ -1800,6 +1809,15 @@ def run_atmosphere_model(config: AtmosphereConfig) -> AtmosphereRunResult:
                 ),
             }
         )
+        if after_iteration is not None and after_iteration(iteration_index, remapped):
+            iteration_timing["total_seconds"] = (
+                time.perf_counter() - iteration_start_time
+            )
+            iteration_timings.append(iteration_timing)
+            _progress(
+                f"iteration {iteration_index}/{int(setup.iterations)}: stopped by after_iteration"
+            )
+            break
         temperature_change_within_limit = temperature_changes_within_limits(
             deep_layer_change=last_deep_layer_relative_temperature_change,
             all_layer_change=last_all_layer_relative_temperature_change,

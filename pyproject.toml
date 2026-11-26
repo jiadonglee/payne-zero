@@ -24,6 +24,10 @@ tutorial = [
   "jupyterlab>=4.2",
   "matplotlib>=3.8",
 ]
+mgiant = [
+  "astropy>=6.0",
+  "scipy>=1.11",
+]
 
 [project.urls]
 Homepage = "https://paynezero.com"
@@ -43,10 +47,12 @@ include = [
   "payne_zero_synthesis*",
   "fitter*",
   "linelist_calibration*",
+  "payne_zero_mgiant*",
 ]
 [tool.setuptools.package-data]
 payne_zero_synthesis = ["atmosphere_schema.json"]
 "fitter.apogee" = ["data/*.npz"]
+payne_zero_mgiant = ["data/*.npz", "data/*.pt"]
 linelist_calibration = [
   "data/*.npz",
   "data/*.json",
